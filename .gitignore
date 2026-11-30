@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.secrets/
+.ruff_cache/
+.pytest_cache/
+.codebase-memory/
+data/
+backups/

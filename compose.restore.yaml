@@ -1,0 +1,21 @@
+name: agredat-restore
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: agredat
+      POSTGRES_DB: agredat
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    ports: ["127.0.0.1:55433:5432"]
+    volumes: ["restored:/var/lib/postgresql"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U agredat -d agredat"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  restored:
+secrets:
+  db_password:
+    file: .secrets/db_password

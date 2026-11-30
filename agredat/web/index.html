@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgreDat — материалы проектов</title>
+  <link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <header><a href="/" class="brand">AgreDat <span>Рабочая память</span></a>
+    <label class="theme-label">Тема <select id="theme"><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+    <button id="logout" hidden>Выйти</button>
+    <button id="settings-button" type="button" aria-label="Настройки" title="Настройки" hidden>⚙</button>
+  </header>
+  <main>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="login-panel" class="login panel">
+      <p class="eyebrow">Личная база материалов</p><h1>Вернуться к своим идеям</h1>
+      <p class="muted">Сохраняйте мысли и документы по проектам. Оригиналы и история изменений остаются с вами.</p>
+      <form id="login-form">
+        <label>Имя владельца<input name="name" value="owner" autocomplete="username" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="primary">Войти</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <div class="intro"><div><p class="eyebrow">Сохранить сейчас · вернуться позже</p><h1>Материалы проектов</h1><p class="muted">Текст, Markdown и текстовые PDF. Анализ запускается вручную.</p></div><button id="new-material" class="primary">+ Новый материал</button></div>
+      <div class="layout">
+        <aside class="panel"><h2>Область</h2><nav id="scope-nav" aria-label="Область материалов"></nav>
+          <details><summary>Создать проект</summary><form id="project-form"><label>Название<input name="name" maxlength="200" required></label><label>Описание<textarea name="description" maxlength="10000" rows="3"></textarea></label><button type="submit">Создать</button></form></details>
+        </aside>
+        <section class="panel collection"><div class="section-head"><h2 id="scope-title">Все материалы</h2><button id="refresh">Обновить</button></div>
+          <form id="search-form" role="search">
+            <label>Режим поиска<select id="search-mode"><option value="literal">По фразе</option><option value="semantic">По смыслу — локальная модель</option></select></label>
+            <label>Поиск по выбранной области<input id="search-query" name="q" type="search" minlength="2" maxlength="200" placeholder="Фраза из материала или вывода" required></label>
+            <label>Искать в<select id="search-category"><option value="all">Исходники и подтверждённые пункты</option><option value="source">Только исходники</option><option value="confirmed">Только подтверждённые пункты</option></select></label>
+            <details id="semantic-options" hidden><summary>Чувствительность поиска</summary><label>Минимальная близость<input id="search-min-score" type="number" min="0" max="1" step="0.01" value="0.30"></label><small>Меньше порог — больше результатов. Оценка близости не является вероятностью или подтверждением факта.</small></details>
+            <div class="review-buttons"><button type="submit">Найти</button><button id="clear-search" type="button">Сбросить</button></div>
+            <small id="search-help">Буквальная фраза без учёта регистра. Только текущие версии; без вызова ИИ.</small>
+          </form>
+          <section id="search-panel" hidden aria-label="Результаты поиска"><p id="search-status" role="status"></p><div id="search-results"></div><button id="search-more" type="button" hidden>Ещё результаты</button></section>
+          <div id="materials"></div><button id="more" hidden>Ещё материалы</button></section>
+        <section id="editor" class="panel" hidden>
+          <div class="section-head"><h2 id="editor-title">Новый материал</h2><button id="close-editor" aria-label="Закрыть редактор">Закрыть</button></div>
+          <section id="search-evidence" hidden aria-label="Источник результата поиска"></section>
+          <form id="material-form">
+            <label>Название<input name="title" maxlength="200" required></label>
+            <label>Формат<select name="kind"><option value="text">Текст</option><option value="markdown">Markdown</option><option value="pdf" disabled>PDF (через импорт)</option></select></label>
+            <label class="import-label">Импорт .txt, .md или .pdf<input id="import-file" type="file" accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf"></label>
+            <small id="pdf-import-note">PDF: до 5 МиБ, 100 страниц. Извлечение текста при сохранении; сканы требуют OCR.</small>
+            <label><span id="material-text-label">Оригинал</span><textarea name="text" maxlength="200000" rows="12" required></textarea></label>
+            <small>До 200 000 символов. Markdown хранится в исходном виде.</small>
+            <label>Комментарий<textarea name="comment" maxlength="10000" rows="2"></textarea></label>
+            <fieldset><legend>Проекты</legend><div id="project-checks"></div><small>Без выбранных проектов материал попадёт во входящие.</small></fieldset>
+            <button type="submit" class="primary">Сохранить</button>
+          </form>
+          <div id="pdf-source" hidden></div>
+          <div id="history"></div>
+          <section id="analysis-panel" hidden aria-labelledby="analysis-title">
+            <h2 id="analysis-title">Анализ материала</h2>
+            <p id="analysis-config" class="meta"></p>
+            <p id="analysis-scope" class="meta">Используется только сохранённая версия: оригинал, название и комментарий. Другие материалы не передаются.</p>
+            <label class="check" id="external-consent-label"><input type="checkbox" id="external-consent">Разрешаю передать эту версию в OpenRouter и провайдеру выбранной модели</label>
+            <button id="analyze" type="button">Анализировать сохранённую версию</button>
+            <button id="refresh-analysis" type="button">Обновить результаты</button>
+            <div id="analysis-results" aria-live="polite"></div>
+          </section>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="section-head"><h2 id="settings-title">Настройки</h2><button id="close-settings" type="button" aria-label="Закрыть настройки">Закрыть</button></div>
+    <form id="provider-settings-form">
+      <label>Провайдер<select name="provider"><option value="openrouter">OpenRouter</option><option value="llama.cpp">llama.cpp — локальная модель</option><option value="ollama">Ollama — локальные модели</option></select></label>
+      <label>Модель<input name="model" maxlength="200" placeholder="Идентификатор модели"></label>
+      <div id="openrouter-settings">
+        <label>Токен OpenRouter<input name="token" type="password" autocomplete="off" maxlength="4096" placeholder="Вставьте токен для сохранения или замены"></label>
+        <small id="token-status"></small>
+        <label class="check"><input type="checkbox" name="clear_token">Удалить сохранённый токен</label>
+        <p class="meta">Пустое поле сохраняет прежний токен. Токен не показывается после сохранения. Кнопка «Сохранить настройки» не вызывает модель.</p>
+        <details><summary>Бюджет и тарифы OpenRouter</summary>
+          <label>Месячный бюджет, USD<input name="monthly_usd" type="number" min="0" max="100000" step="0.00000001" value="0"></label>
+          <label>Предел одного запуска, USD<input name="per_run_usd" type="number" min="0" max="10000" step="0.00000001" value="0"></label>
+          <label>Верхний тариф входа, USD за миллион токенов<input name="input_usd_per_million" type="number" min="0" max="10000" step="0.00000001" value="0"></label>
+          <label>Верхний тариф выхода, USD за миллион токенов<input name="output_usd_per_million" type="number" min="0" max="10000" step="0.00000001" value="0"></label>
+          <small>Нулевые лимиты блокируют платные вызовы. Тарифы должны покрывать выбранную модель и токены рассуждения. Дополнительно установите денежный лимит ключа в OpenRouter.</small>
+        </details>
+      </div>
+      <div id="llama-settings" hidden>
+        <label><span id="local-server-label">Адрес локального сервера</span><input name="local_url" maxlength="300" value="http://host.docker.internal:8080/v1"></label>
+        <small id="local-server-help">Для сервера на этом ПК и приложения в Docker используйте host.docker.internal.</small>
+      </div>
+      <label class="check"><input type="checkbox" name="enabled">Разрешить ручной анализ этим провайдером</label>
+      <details><summary>Пределы ответа</summary>
+        <label>Максимум токенов ответа<input name="max_output_tokens" type="number" min="1" max="8192" value="2048" required></label>
+        <label>Таймаут, секунды<input name="timeout_seconds" type="number" min="1" max="120" value="60" required></label>
+      </details>
+      <p id="settings-notice" role="status" aria-live="polite"></p>
+      <button type="submit" class="primary">Сохранить настройки</button>
+    </form>
+    <details><summary>Поиск по смыслу — локальная векторизация</summary>
+      <form id="semantic-settings-form">
+        <label class="check"><input type="checkbox" name="enabled">Разрешить локальный поиск по смыслу</label>
+        <label>Модель векторизации<input name="model" maxlength="200" required></label>
+        <label>Адрес Ollama для поиска<input name="local_url" maxlength="300" required></label>
+        <small>Для Docker на этом ПК: http://host.docker.internal:11434. Используются только установленные локальные модели; поиск не обращается в OpenRouter.</small>
+        <p id="semantic-settings-notice" role="status"></p>
+        <button type="submit">Сохранить настройки поиска</button>
+      </form>
+    </details>
+  </dialog>
+  <footer>Ваши исходники · отдельные версии · анализ по вашему запуску</footer>
+</body>
+</html>

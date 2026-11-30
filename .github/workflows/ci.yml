@@ -1,0 +1,32 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test-ci-only
+          POSTGRES_DB: agredat_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test -d agredat_test"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://test:test-ci-only@127.0.0.1:5432/agredat_test
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check agredat migrations scripts tests
+      - run: ruff format --check agredat migrations scripts tests
+      - run: python -m compileall -q agredat migrations scripts tests
+      - run: pytest -q
+      - run: pip-audit -r requirements.txt
+      - run: docker build -t agredat-ci .

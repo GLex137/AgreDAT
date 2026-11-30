@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!agredat/
+!agredat/**
+!migrations/
+!migrations/**
+!alembic.ini
+!Dockerfile
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,48 @@
+name: agredat-verification
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: agredat
+      POSTGRES_DB: agredat
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    ports: ["127.0.0.1:55434:5432"]
+    volumes: ["verification:/var/lib/postgresql"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U agredat -d agredat"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    image: agredat-app
+    ports: ["127.0.0.1:8001:8000"]
+    environment:
+      AGREDAT_DATABASE_URL_FILE: /run/secrets/database_url
+      AGREDAT_PASSWORD_FILE: /run/secrets/owner_password
+      AGREDAT_ORIGIN: http://localhost:8001
+      AGREDAT_ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+    secrets: [database_url, owner_password, encryption_key]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  verification:
+secrets:
+  encryption_key:
+    file: .secrets/encryption_key
+  db_password:
+    file: .secrets/db_password
+  owner_password:
+    file: .secrets/owner_password
+  database_url:
+    file: .secrets/database_url
